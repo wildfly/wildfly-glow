@@ -9,6 +9,10 @@ test_dir=tests/target/jbang/
 glow_version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
 # find the latest version of WildFLy that is supported by WildFly Glow
 wildfly_latest_version=$(curl -s 'https://raw.githubusercontent.com/wildfly/wildfly-galleon-feature-packs/refs/heads/release/versions.yaml' | yq .latest)
+if [ -z "${wildfly_latest_version}" ] || [ "${wildfly_latest_version}" == "null" ]; then
+  echo "Unable to determine the latest WildFly version (is yq, the mikefarah Go version, installed?)" >&2
+  exit 1
+fi
 
 function setupTestSuite {
   echo Clear JBang cache
@@ -85,7 +89,7 @@ function jbangRun {
     sleep 1
     ((elapsed++))
 
-    if $elapsed -ge "$TIMEOUT"; then
+    if [ "$elapsed" -ge "$TEST_TIMEOUT" ]; then
       echo "Timeout reached: Process did not start responding on port 8080 within ${TEST_TIMEOUT} seconds."
       test_failure=1
       failed=1
@@ -393,7 +397,7 @@ testMicroProfileConfigApp
 
 tearDownTestSuite
 
-if "${test_failure}" -eq 1; then
+if [ "${test_failure}" -eq 1 ]; then
   echo "There were test failures! See the above output for details."
   exit 1
 else
