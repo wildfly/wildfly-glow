@@ -6,11 +6,17 @@ TEST_TIMEOUT=20
 
 test_dir=tests/target/jbang/
 
+script_dir=$(dirname "$0")
+glow_jar="${script_dir}/../cli/target/wildfly-glow.jar"
+
 glow_version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
-# find the latest version of WildFLy that is supported by WildFly Glow
-wildfly_latest_version=$(curl -s 'https://raw.githubusercontent.com/wildfly/wildfly-galleon-feature-packs/refs/heads/release/versions.yaml' | yq .latest)
-if [ -z "${wildfly_latest_version}" ] || [ "${wildfly_latest_version}" == "null" ]; then
-  echo "Unable to determine the latest WildFly version (is yq, the mikefarah Go version, installed?)" >&2
+# Find the latest version of WildFly that is supported by WildFly Glow.
+# Ask Glow itself (same metadata it uses when scanning) rather than reading the
+# upstream versions.yaml, that can be ahead of the metadata resolved by Glow.
+wildfly_latest_version=$(java -jar "${glow_jar}" show-server-versions 2>/dev/null \
+  | grep '^\[' | tr -d '[] ' | tr ',' '\n' | grep '\.Final$' | sort -V | tail -1)
+if [ -z "${wildfly_latest_version}" ]; then
+  echo "Unable to determine the latest WildFly version supported by WildFly Glow (is ${glow_jar} built?)" >&2
   exit 1
 fi
 
