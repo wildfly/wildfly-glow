@@ -276,8 +276,12 @@ public class GenerateMojo extends AbstractMojo {
                     for (String c : l.getConfiguration()) {
                         URI uri = new URI(c);
                         Path filePath = layerDir.resolve(Paths.get(WildFlyMavenMetadataProvider.URItoPath(uri)));
-                        try (InputStream in = uri.toURL().openStream()) {
-                            Files.copy(in, filePath);
+                        try {
+                            try (InputStream in = uri.toURL().openStream()) {
+                                Files.copy(in, filePath);
+                            }
+                        } catch (Exception ex) {
+                            System.err.println(c + " doesn't exist anymore. Layer " + l.getName() + ", " + l.getFeaturePacks());
                         }
                     }
                 }

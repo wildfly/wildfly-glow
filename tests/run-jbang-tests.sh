@@ -6,9 +6,19 @@ TEST_TIMEOUT=20
 
 test_dir=tests/target/jbang/
 
+script_dir=$(dirname "$0")
+glow_jar="${script_dir}/../cli/target/wildfly-glow.jar"
+
 glow_version=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
-# find the latest version of WildFLy that is supported by WildFly Glow
-wildfly_latest_version=$(curl -s 'https://raw.githubusercontent.com/wildfly/wildfly-galleon-feature-packs/refs/heads/release/versions.yaml' | yq .latest)
+# Find the latest version of WildFly that is supported by WildFly Glow.
+# Ask Glow itself (same metadata it uses when scanning) rather than reading the
+# upstream versions.yaml, that can be ahead of the metadata resolved by Glow.
+wildfly_latest_version=$(java -jar "${glow_jar}" show-server-versions 2>/dev/null \
+  | grep '^\[' | tr -d '[] ' | tr ',' '\n' | grep '\.Final$' | sort -V | tail -1)
+if [ -z "${wildfly_latest_version}" ]; then
+  echo "Unable to determine the latest WildFly version supported by WildFly Glow (is ${glow_jar} built?)" >&2
+  exit 1
+fi
 
 function setupTestSuite {
   echo Clear JBang cache
@@ -85,7 +95,7 @@ function jbangRun {
     sleep 1
     ((elapsed++))
 
-    if $elapsed -ge "$TIMEOUT"; then
+    if [ "$elapsed" -ge "$TEST_TIMEOUT" ]; then
       echo "Timeout reached: Process did not start responding on port 8080 within ${TEST_TIMEOUT} seconds."
       test_failure=1
       failed=1
@@ -393,7 +403,7 @@ testMicroProfileConfigApp
 
 tearDownTestSuite
 
-if "${test_failure}" -eq 1; then
+if [ "${test_failure}" -eq 1 ]; then
   echo "There were test failures! See the above output for details."
   exit 1
 else
