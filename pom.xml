@@ -611,13 +611,25 @@
         </snapshots>
       </repository>
     </repositories>
+    <profiles>
+      <profile>
+        <id>release</id>
+        <activation>
+          <property>
+            <name>release</name>
+          </property>
+        </activation>
+        <modules>
+          <module>docs</module>
+        </modules>
+      </profile>
+    </profiles>
     <modules>
         <module>arquillian-plugin</module>
         <module>arquillian-plugin-scanner</module>
         <module>core</module>
         <module>cli</module>
         <module>cli-support</module>
-        <module>docs</module>
         <module>doc-plugin</module>
         <module>openshift-deployment</module>
         <module>maven-resolver</module>
