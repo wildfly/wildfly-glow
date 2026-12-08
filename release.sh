@@ -195,7 +195,7 @@ CMD+=("-Dmaven.repo.local=${LOCAL_REPO}")
 CMD+=("-DdevelopmentVersion=${DEVEL_VERSION}")
 CMD+=("-DreleaseVersion=${RELEASE_VERSION}")
 CMD+=("-Dtag=${TAG_NAME}")
-CMD+=("-Dtag=release")
+CMD+=("-Drelease")
 
 # Append extra maven flags calculated earlier
 if [ ${#MVN_FLAGS[@]} -gt 0 ]; then
